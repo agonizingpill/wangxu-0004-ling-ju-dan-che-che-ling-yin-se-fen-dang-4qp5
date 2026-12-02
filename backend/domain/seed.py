@@ -22,3 +22,9 @@ def seed(conn):
         for position, level in (("bench", 86), ("corridor", 86 - drop)):
             conn.execute("INSERT INTO bell_readings VALUES (%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",
                          (serial, position, pitch, sustain, level))
+    # 封档原录测照存：把每枚铃的台架/走廊双测幂等登记为最早的 original 测次组，
+    # 供验档取「最近两组」时与新补测配对判档。
+    from domain.verification import ensure_original_groups
+
+    for row in conn.execute("SELECT serial FROM bells ORDER BY serial").fetchall():
+        ensure_original_groups(conn, row["serial"])

@@ -5,9 +5,10 @@ from fastapi import FastAPI
 
 from core import audit, auth_routes, errors, jobs, runtime_routes
 from core.bootstrap import migrate
-from core.config import PROJECT_ID, SEED_DEMO
+from core.config import SEED_DEMO
 from core.request_context import RequestContextMiddleware
 from domain.routes import router
+from domain import verification
 from scripts.seed_demo import demo
 
 
@@ -19,6 +20,10 @@ async def lifespan(_app):
             demo()
         except Exception:
             logging.getLogger(__name__).exception("Demo data could not be installed")
+    try:
+        verification.recover_queued()
+    except Exception:
+        logging.getLogger(__name__).exception("Interrupted bell verifications could not be resumed")
     yield
 
 
